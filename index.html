@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Khối lượng riêng - Vật lý 8 | GV: Trần Phương Đông</title>
+<style>
+  :root {
+    --primary: #00695c;
+    --primary-dark: #003d33;
+    --primary-light: #26a69a;
+    --accent: #ff8f00;
+    --accent-light: #ffca28;
+    --success: #2e7d32;
+    --danger: #c62828;
+    --bg: #e8f5e9;
+    --card: #ffffff;
+    --text: #1b5e20;
+    --text-light: #546e7a;
+    --shadow: 0 4px 20px rgba(0,105,92,0.12);
+    --shadow-lg: 0 12px 40px rgba(0,105,92,0.18);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, #003d33 0%, #00695c 50%, #26a69a 100%);
+    color: #fff;
+    padding: 35px 20px 25px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content:'';
+    position:absolute; inset:0;
+    background: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255,255,255,0.1) 0%, transparent 50%);
+  }
+  header h1 { font-size: clamp(22px,4vw,36px); margin-bottom:8px; position:relative; letter-spacing:0.5px; }
+  header p { font-size: clamp(13px,2vw,16px); opacity:0.92; position:relative; }
+  header .badge {
+    display:inline-block; background:rgba(255,255,255,0.2);
+    padding:6px 18px; border-radius:20px; font-size:13px;
+    margin-top:12px; position:relative; backdrop-filter:blur(10px);
+  }
+  header .author {
+    display:block; margin-top:10px; font-size:12px;
+    font-style:italic; opacity:0.85; position:relative;
+  }
+
+  /* ===== TABS ===== */
+  .tabs {
+    display:flex; justify-content:center; gap:10px;
+    background:var(--card); padding:15px;
+    box-shadow: var(--shadow); position:sticky; top:0; z-index:100;
+    flex-wrap:wrap;
+  }
+  .tab-btn {
+    padding:12px 24px; border:2px solid transparent;
+    background:var(--bg); border-radius:30px; cursor:pointer;
+    font-size:14px; font-weight:600; color:var(--text);
+    transition:all .3s; display:flex; align-items:center; gap:8px;
+  }
+  .tab-btn:hover { background:#c8e6c9; transform:translateY(-2px); }
+  .tab-btn.active {
+    background:linear-gradient(135deg,var(--primary),var(--primary-light));
+    color:#fff; box-shadow:0 6px 20px rgba(0,105,92,0.35);
+  }
+
+  .tab-content { display:none; padding:30px 20px; max-width:1200px; margin:0 auto; }
+  .tab-content.active { display:block; animation:fadeIn .5s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(15px);} to{opacity:1;transform:translateY(0);} }
+
+  /* ===== SIMULATION ===== */
+  .simulation { display:grid; grid-template-columns:1fr 340px; gap:25px; align-items:start; }
+  @media(max-width:900px){ .simulation{grid-template-columns:1fr;} }
+
+  .canvas-box {
+    background:var(--card); border-radius:20px; padding:20px;
+    box-shadow:var(--shadow-lg); position:relative;
+  }
+  .canvas-box h2 {
+    font-size:18px; color:var(--primary-dark); margin-bottom:15px;
+    display:flex; align-items:center; gap:8px;
+  }
+
+  .scene {
+    position:relative; height:420px;
+    background:linear-gradient(180deg,#e0f2f1 0%,#b2dfdb 60%,#80cbc4 100%);
+    border-radius:15px; overflow:hidden;
+  }
+
+  /* ===== VẬT LIỆU ===== */
+  .material-block {
+    position:absolute; bottom:8px;
+    border-radius:6px 6px 0 0;
+    box-shadow:0 0 0 1px rgba(0,0,0,0.15), inset 0 0 20px rgba(0,0,0,0.1);
+    transition:all .4s;
+  }
+  .material-block.wood { background:linear-gradient(135deg,#a1887f,#6d4c41); }
+  .material-block.iron { background:linear-gradient(135deg,#b0bec5,#546e7a); }
+  .material-block.aluminum { background:linear-gradient(135deg,#cfd8dc,#90a4ae); }
+  .material-block.water { background:linear-gradient(135deg,#4fc3f7,#0277bd); }
+  .material-block.gold { background:linear-gradient(135deg,#ffd54f,#ff8f00); }
+
+  .block-label {
+    position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+    background:rgba(255,255,255,0.95); padding:3px 10px; border-radius:10px;
+    font-size:11px; font-weight:700; color:var(--primary-dark);
+    white-space:nowrap; pointer-events:none;
+  }
+
+  .ground {
+    position:absolute; bottom:0; left:0; right:0; height:8px;
+    background:linear-gradient(180deg,#4e342e,#2d1b16);
+  }
+
+  /* ===== CONTROLS ===== */
+  .controls {
+    display:flex; gap:10px; margin-top:18px;
+    flex-wrap:wrap; justify-content:center;
+  }
+  .ctrl-btn {
+    padding:11px 22px; border:none; border-radius:12px;
+    font-size:14px; font-weight:600; cursor:pointer;
+    transition:all .25s; display:flex; align-items:center; gap:6px;
+  }
+  .ctrl-btn.play {
+    background:linear-gradient(135deg,var(--primary),var(--primary-light));
+    color:#fff; box-shadow:0 4px 15px rgba(0,105,92,0.4);
+  }
+  .ctrl-btn.play:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,105,92,0.5); }
+  .ctrl-btn.reset { background:#eceff1; color:var(--text); }
+  .ctrl-btn.reset:hover { background:#cfd8dc; }
+  .ctrl-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none !important; }
+
+  /* ===== SIDE PANEL ===== */
+  .side-panel { display:flex; flex-direction:column; gap:18px; }
+  .info-card {
+    background:var(--card); border-radius:16px; padding:20px;
+    box-shadow:var(--shadow); border-left:5px solid var(--primary);
+  }
+  .info-card.orange { border-left-color:var(--accent); }
+  .info-card.green { border-left-color:var(--success); }
+  .info-card h3 {
+    font-size:15px; text-transform:uppercase; letter-spacing:.5px;
+    margin-bottom:12px; color:var(--primary-dark);
+    display:flex; align-items:center; gap:8px;
+  }
+  .info-card.orange h3 { color:var(--accent); }
+  .info-card.green h3 { color:var(--success); }
+
+  .formula-big {
+    background:linear-gradient(135deg,#fff8e1,#ffecb3);
+    border:2px solid var(--accent-light);
+    border-radius:15px; padding:20px; text-align:center;
+    font-size:24px; font-weight:800; color:#e65100;
+    font-family:'Courier New',monospace;
+  }
+  .info-card ul { list-style:none; }
+  .info-card li {
+    padding:6px 0 6px 24px; position:relative; font-size:13.5px;
+  }
+  .info-card li::before {
+    content:'✓'; position:absolute; left:0;
+    color:var(--primary); font-weight:bold;
+  }
+
+  /* ===== SLIDERS ===== */
+  .slider-group { margin-bottom:16px; }
+  .slider-group label {
+    display:flex; justify-content:space-between; font-size:13px;
+    font-weight:600; color:var(--text); margin-bottom:6px;
+  }
+  .slider-group label span:last-child { color:var(--primary); font-weight:700; }
+  input[type=range] {
+    width:100%; height:6px; border-radius:3px;
+    background:#e0e0e0; outline:none; -webkit-appearance:none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:20px; height:20px;
+    border-radius:50%; background:var(--primary);
+    cursor:pointer; box-shadow:0 2px 6px rgba(0,105,92,0.4);
+    transition:transform .2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.15); }
+
+  /* ===== RESULT DISPLAY ===== */
+  .result-box {
+    background:linear-gradient(135deg,#e0f2f1,#b2dfdb);
+    border-radius:12px; padding:16px; text-align:center;
+    border:2px dashed var(--primary-light);
+  }
+  .result-box .label { font-size:13px; color:var(--text-light); }
+  .result-box .value {
+    font-size:32px; font-weight:800; color:var(--primary-dark);
+    margin:6px 0;
+  }
+  .result-box .unit { font-size:14px; color:var(--primary); }
+
+  /* ===== COMPARISON TABLE ===== */
+  .compare {
+    margin-top:30px; background:var(--card); border-radius:20px;
+    padding:25px; box-shadow:var(--shadow-lg); overflow-x:auto;
+  }
+  .compare h2 {
+    text-align:center; margin-bottom:20px;
+    color:var(--primary-dark); font-size:22px;
+  }
+  table { width:100%; border-collapse:collapse; min-width:600px; }
+  th,td {
+    padding:14px 16px; text-align:left;
+    border-bottom:1px solid #e0e0e0; font-size:14px;
+  }
+  th {
+    background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+    color:#fff; font-weight:600;
+  }
+  th:first-child { border-radius:10px 0 0 0; }
+  th:last-child { border-radius:0 10px 0 0; }
+  tr:nth-child(even) { background:#fafafa; }
+  tr:hover { background:#e0f2f1; }
+  td:first-child { font-weight:600; color:var(--primary-dark); }
+
+  /* ===== QUIZ ===== */
+  .quiz-box {
+    background:var(--card); border-radius:20px; padding:30px;
+    box-shadow:var(--shadow-lg); max-width:750px; margin:0 auto;
+  }
+  .quiz-box h2 { text-align:center; color:var(--primary-dark); margin-bottom:25px; }
+  .question {
+    margin-bottom:25px; padding:20px;
+    background:var(--bg); border-radius:12px;
+  }
+  .question p { font-weight:600; margin-bottom:12px; }
+  .options { display:flex; flex-direction:column; gap:8px; }
+  .option {
+    padding:12px 16px; background:#fff;
+    border:2px solid #e0e0e0; border-radius:10px;
+    cursor:pointer; transition:all .2s; font-size:14px;
+  }
+  .option:hover { border-color:var(--primary-light); background:#e0f2f1; }
+  .option.correct { border-color:var(--success); background:#c8e6c9; font-weight:600; }
+  .option.wrong { border-color:var(--danger); background:#ffebee; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    text-align:center; padding:30px 20px;
+    background:var(--primary-dark); color:rgba(255,255,255,0.85);
+    font-size:13px; margin-top:40px;
+  }
+  footer .author {
+    display:block; margin-top:8px; font-size:12px;
+    font-style:italic; opacity:0.7;
+  }
+
+  .hint-text {
+    font-size:12px; color:var(--text-light); font-style:italic;
+    text-align:center; margin-top:8px;
+  }
+
+  /* ===== MATERIAL CARDS ===== */
+  .material-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:18px; margin-top:20px;
+  }
+  .material-card {
+    background:var(--card); border-radius:15px; padding:20px;
+    text-align:center; box-shadow:var(--shadow);
+    border-top:5px solid var(--primary);
+    transition:transform .3s;
+  }
+  .material-card:hover { transform:translateY(-5px); }
+  .material-card .icon { font-size:36px; }
+  .material-card h4 { margin:8px 0; color:var(--primary-dark); font-size:15px; }
+  .material-card .value { font-size:20px; font-weight:800; color:var(--accent); }
+  .material-card .unit { font-size:12px; color:var(--text-light); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚖️ Khối lượng riêng</h1>
+  <p>Chương trình Vật lý 8 — Bài 11: Khối lượng riêng & Trọng lượng riêng</p>
+  <span class="badge">📚 Đồ dùng dạy học số</span>
+  <span class="author">Sản phẩm của GV: Trần Phương Đông</span>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab(event,'khaip')">📖 Khái niệm</button>
+  <button class="tab-btn" onclick="switchTab(event,'congthuc')">🧮 Công thức</button>
+  <button class="tab-btn" onclick="switchTab(event,'thucnghiem')">🔬 Thí nghiệm</button>
+  <button class="tab-btn" onclick="switchTab(event,'bang')">📊 Bảng KLR</button>
+  <button class="tab-btn" onclick="switchTab(event,'lienhe')">🌍 Đời sống</button>
+  <button class="tab-btn" onclick="switchTab(event,'quiz')">📝 Kiểm tra</button>
+</div>
+
+<!-- ========== KHÁI NIỆM ========== -->
+<div class="tab-content active" id="khaip">
+  <div class="simulation">
+    <div class="canvas-box">
+      <h2>🔍 So sánh cùng thể tích, khác chất liệu</h2>
+      <div class="scene" id="scene-1">
+        <div class="ground"></div>
+        <!-- 3 khối cùng thể tích, khác chất liệu -->
+        <div class="material-block wood" id="k-wood" style="left:18%;transform:translateX(-50%);width:90px;height:120px;">
+          <div class="block-label">Gỗ<br>D nhỏ</div>
+        </div>
+        <div class="material-block iron" id="k-iron" style="left:50%;transform:translateX(-50%);width:90px;height:120px;">
+          <div class="block-label">Sắt<br>D lớn</div>
+        </div>
+        <div class="material-block aluminum" id="k-alum" style="left:82%;transform:translateX(-50%);width:90px;height:120px;">
+          <div class="block-label">Nhôm<br>D vừa</div>
+        </div>
+        <div style="position:absolute;top:15px;left:15px;background:rgba(255,255,255,0.95);padding:10px 15px;border-radius:10px;font-size:13px;max-width:320px;">
+          <strong>Nhận xét:</strong> Cùng thể tích 1 m³, nhưng các chất khác nhau có khối lượng khác nhau → <strong>khối lượng riêng</strong> khác nhau.
+        </div>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn play" onclick="animateConcept()">▶️ Xem minh họa</button>
+        <button class="ctrl-btn reset" onclick="resetConcept()">🔄 Đặt lại</button>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="info-card">
+        <h3>📌 Định nghĩa</h3>
+        <p style="font-size:14px;">
+          <strong>Khối lượng riêng (D)</strong> của một chất là khối lượng của một đơn vị thể tích chất đó.
+        </p>
+        <p style="font-size:14px;margin-top:10px;">
+          Đơn vị: <strong>kg/m³</strong>. Nói gỗ có D = 800 kg/m³ nghĩa là 1 m³ gỗ có khối lượng 800 kg.
+        </p>
+      </div>
+      <div class="info-card orange">
+        <h3>💡 Ví dụ thực tế</h3>
+        <ul>
+          <li>Sắt nặng hơn nhôm cùng thể tích</li>
+          <li>Dầu nổi trên nước (D dầu < D nước)</li>
+          <li>Chì nặng hơn gỗ rất nhiều</li>
+          <li>Xốp nhẹ, D rất nhỏ</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <h2>🔬 Yếu tố ảnh hưởng</h2>
+    <table>
+      <tr><th>Đại lượng</th><th>Ký hiệu</th><th>Đơn vị</th><th>Ý nghĩa</th></tr>
+      <tr><td>Khối lượng</td><td>m</td><td>kg</td><td>Lượng chất của vật</td></tr>
+      <tr><td>Thể tích</td><td>V</td><td>m³</td><td>Không gian vật chiếm</td></tr>
+      <tr><td>Khối lượng riêng</td><td>D</td><td>kg/m³</td><td>m / V — đặc trưng cho chất</td></tr>
+      <tr><td>Trọng lượng riêng</td><td>d</td><td>N/m³</td><td>d = 10.D</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ========== CÔNG THỨC ========== -->
+<div class="tab-content" id="congthuc">
+  <div class="simulation">
+    <div class="canvas-box">
+      <h2>🧮 Máy tính khối lượng riêng tương tác</h2>
+      <div class="scene" id="scene-2" style="height:380px;">
+        <div class="ground"></div>
+        <div class="material-block" id="calc-block" style="left:50%;transform:translateX(-50%);width:100px;height:120px;background:linear-gradient(135deg,#26a69a,#00695c);">
+          <div class="block-label" id="calc-label">m = 2 kg</div>
+        </div>
+        <div id="calc-arrow" style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:26px;color:var(--accent);font-weight:bold;">⬇️</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px;">
+        <div class="slider-group">
+          <label>Khối lượng m <span id="val-m">2.0 kg</span></label>
+          <input type="range" id="inp-m" min="0.5" max="20" step="0.5" value="2" oninput="updateDensity()">
+        </div>
+        <div class="slider-group">
+          <label>Thể tích V <span id="val-v">1.0 dm³</span></label>
+          <input type="range" id="inp-v" min="0.1" max="5" step="0.1" value="1" oninput="updateDensity()">
+        </div>
+      </div>
+
+      <div class="result-box" style="margin-top:15px;">
+        <div class="label">Khối lượng riêng của vật</div>
+        <div class="value" id="result-d">2000</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <p class="hint-text">💡 1 dm³ = 0.001 m³. Kéo thanh trượt để xem D thay đổi</p>
+    </div>
+
+    <div class="side-panel">
+      <div class="info-card">
+        <h3>📐 Công thức</h3>
+        <div class="formula-big">D = m / V</div>
+        <ul style="margin-top:15px;">
+          <li><strong>D</strong>: khối lượng riêng (kg/m³)</li>
+          <li><strong>m</strong>: khối lượng (kg)</li>
+          <li><strong>V</strong>: thể tích (m³)</li>
+        </ul>
+        <div style="margin-top:15px;padding:12px;background:#fff8e1;border-radius:10px;font-size:13px;">
+          <strong>Trọng lượng riêng:</strong> d = 10.D<br>
+          (đơn vị: N/m³)
+        </div>
+      </div>
+      <div class="info-card orange">
+        <h3>⚙️ Đơn vị</h3>
+        <ul>
+          <li>1 kg/m³ = 0.001 g/cm³</li>
+          <li>1 g/cm³ = 1000 kg/m³</li>
+          <li>1 tấn/m³ = 1000 kg/m³</li>
+          <li>1 lít = 1 dm³ = 0.001 m³</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <h2>📝 Ví dụ minh họa</h2>
+    <div style="padding:20px;background:#f5f9ff;border-radius:12px;margin-top:15px;font-size:14px;line-height:1.9;">
+      <p><strong>Bài toán:</strong> Một khối sắt có khối lượng 7.8 kg, thể tích 1 dm³. Tính khối lượng riêng của sắt?</p>
+      <p style="margin-top:10px;"><strong>Giải:</strong></p>
+      <p>• Đổi: V = 1 dm³ = 0.001 m³</p>
+      <p>• Khối lượng riêng: D = m/V = 7.8/0.001 = <strong style="color:var(--accent);">7800 kg/m³</strong></p>
+      <p>• Trọng lượng riêng: d = 10.D = 78000 N/m³</p>
+    </div>
+  </div>
+</div>
+
+<!-- ========== THÍ NGHIỆM ========== -->
+<div class="tab-content" id="thucnghiem">
+  <div class="simulation">
+    <div class="canvas-box">
+      <h2>🔬 Thí nghiệm: Cân khối lượng & đo thể tích</h2>
+      <div class="scene" id="scene-3" style="height:420px;">
+        <div class="ground"></div>
+        <!-- Cân -->
+        <div style="position:absolute;bottom:8px;left:20%;width:120px;height:150px;background:linear-gradient(135deg,#90a4ae,#546e7a);border-radius:8px 8px 0 0;">
+          <div style="position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#fff;padding:4px 12px;border-radius:8px;font-size:12px;font-weight:700;color:#00695c;" id="scale-display">0 g</div>
+        </div>
+        <!-- Bình chia độ -->
+        <div style="position:absolute;bottom:8px;right:15%;width:100px;height:180px;background:rgba(255,255,255,0.7);border:3px solid #00695c;border-radius:0 0 8px 8px;">
+          <div id="water-level" style="position:absolute;bottom:0;left:0;right:0;height:40%;background:linear-gradient(180deg,#4fc3f7,#0277bd);transition:height .5s;border-radius:0 0 5px 5px;"></div>
+          <div style="position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:#00695c;">Bình chia độ</div>
+        </div>
+        <div id="exp-note" style="position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,0.95);padding:10px 20px;border-radius:12px;font-size:13px;font-weight:600;color:var(--primary-dark);max-width:80%;text-align:center;"></div>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn play" onclick="runExperiment()">▶️ Chạy thí nghiệm</button>
+        <button class="ctrl-btn reset" onclick="resetExperiment()">🔄 Đặt lại</button>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="info-card">
+        <h3>🎯 Mục đích</h3>
+        <ul>
+          <li>Xác định khối lượng riêng của vật</li>
+          <li>Thực hành dùng cân và bình chia độ</li>
+          <li>Áp dụng công thức D = m/V</li>
+        </ul>
+      </div>
+      <div class="info-card green">
+        <h3>📊 Kết luận</h3>
+        <ul>
+          <li>Đo m bằng cân → gam</li>
+          <li>Đo V bằng bình chia độ → cm³</li>
+          <li>D = m/V → g/cm³</li>
+          <li>Đổi: 1 g/cm³ = 1000 kg/m³</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <h2>💡 Dụng cụ thí nghiệm</h2>
+    <table>
+      <tr><th>Dụng cụ</th><th>Đo đại lượng</th><th>Đơn vị</th></tr>
+      <tr><td>Cân</td><td>Khối lượng m</td><td>gam (g) / kg</td></tr>
+      <tr><td>Bình chia độ</td><td>Thể tích V</td><td>cm³ / ml</td></tr>
+      <tr><td>Thước đo</td><td>Kích thước → V</td><td>cm / m</td></tr>
+      <tr><td>Nhiệt kế</td><td>(tham khảo)</td><td>°C</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ========== BẢNG KLR ========== -->
+<div class="tab-content" id="bang">
+  <div class="compare" style="margin-top:0;">
+    <h2>📊 Khối lượng riêng của một số chất</h2>
+    <div class="material-grid">
+      <div class="material-card" style="border-top-color:#8d6e63;">
+        <div class="icon">🪵</div>
+        <h4>Gỗ tốt</h4>
+        <div class="value">800</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#546e7a;">
+        <div class="icon">🔩</div>
+        <h4>Sắt, thép</h4>
+        <div class="value">7800</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#90a4ae;">
+        <div class="icon">🔧</div>
+        <h4>Nhôm</h4>
+        <div class="value">2700</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#ffd54f;">
+        <div class="icon">👑</div>
+        <h4>Vàng</h4>
+        <div class="value">19300</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#4fc3f7;">
+        <div class="icon">💧</div>
+        <h4>Nước</h4>
+        <div class="value">1000</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#b0bec5;">
+        <div class="icon">🧊</div>
+        <h4>Nước đá</h4>
+        <div class="value">900</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#ff8f00;">
+        <div class="icon">🥇</div>
+        <h4>Chì</h4>
+        <div class="value">11300</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#ef5350;">
+        <div class="icon">🩸</div>
+        <h4>Thủy ngân</h4>
+        <div class="value">13600</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#ab47bc;">
+        <div class="icon">🫒</div>
+        <h4>Dầu hỏa</h4>
+        <div class="value">800</div>
+        <div class="unit">kg/m³</div>
+      </div>
+      <div class="material-card" style="border-top-color:#26c6da;">
+        <div class="icon">🧪</div>
+        <h4>Rượu</h4>
+        <div class="value">790</div>
+        <div class="unit">kg/m³</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ĐỜI SỐNG ========== -->
+<div class="tab-content" id="lienhe">
+  <div class="compare" style="margin-top:0;">
+    <h2>🌍 Ứng dụng của khối lượng riêng</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;padding:10px 0;">
+      <div style="background:linear-gradient(135deg,#e0f2f1,#b2dfdb);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">🚢</div>
+        <h3 style="color:var(--primary-dark);margin:10px 0;">Tàu thủy</h3>
+        <p style="font-size:13px;">Tàu nổi được vì D tàu < D nước (kể cả phần rỗng bên trong)</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#fff8e1,#ffecb3);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">🥚</div>
+        <h3 style="color:var(--accent);margin:10px 0;">Trứng nổi</h3>
+        <p style="font-size:13px;">Trứng chìm trong nước thường, nổi trong nước muối (D nước muối lớn hơn)</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#e8f5e9,#c8e6c9);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">🏗️</div>
+        <h3 style="color:var(--success);margin:10px 0;">Xây dựng</h3>
+        <p style="font-size:13px;">Chọn vật liệu có D phù hợp để đảm bảo kết cấu công trình</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#fce4ec,#f8bbd0);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">💎</div>
+        <h3 style="color:#c2185b;margin:10px 0;">Nhận biết đá quý</h3>
+        <p style="font-size:13px;">Đo D để phân biệt kim cương thật/giả, vàng thật/giả</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#e0f7fa,#b2ebf2);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">🛢️</div>
+        <h3 style="color:#00838f;margin:10px 0;">Dầu nổi trên nước</h3>
+        <p style="font-size:13px;">D dầu < D nước → dầu nổi, gây ô nhiễm khi tràn</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#ede7f6,#d1c4e9);padding:20px;border-radius:15px;text-align:center;">
+        <div style="font-size:40px;">⚖️</div>
+        <h3 style="color:#4527a0;margin:10px 0;">Cân chính xác</h3>
+        <p style="font-size:13px;">Tính khối lượng khi biết D và V: m = D.V</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== QUIZ ========== -->
+<div class="tab-content" id="quiz">
+  <div class="quiz-box">
+    <h2>📝 Kiểm tra kiến thức</h2>
+
+    <div class="question">
+      <p>1. Khối lượng riêng của một chất là gì?</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,false)">A. Khối lượng của vật</div>
+        <div class="option" onclick="checkAnswer(this,true)">B. Khối lượng của một đơn vị thể tích chất đó</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. Thể tích của một đơn vị khối lượng</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. Trọng lượng của vật</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>2. Công thức tính khối lượng riêng là:</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,true)">A. D = m / V</div>
+        <div class="option" onclick="checkAnswer(this,false)">B. D = V / m</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. D = m × V</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. D = m + V</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>3. Đơn vị của khối lượng riêng là:</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,false)">A. kg</div>
+        <div class="option" onclick="checkAnswer(this,false)">B. m³</div>
+        <div class="option" onclick="checkAnswer(this,true)">C. kg/m³</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. N/m³</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>4. Nói sắt có D = 7800 kg/m³ nghĩa là:</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,true)">A. 1 m³ sắt có khối lượng 7800 kg</div>
+        <div class="option" onclick="checkAnswer(this,false)">B. 1 kg sắt có thể tích 7800 m³</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. Sắt nặng 7800 N</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. 1 m³ sắt nặng 7800 N</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>5. Một vật có m = 5 kg, V = 0.002 m³. Khối lượng riêng là:</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,false)">A. 1000 kg/m³</div>
+        <div class="option" onclick="checkAnswer(this,true)">B. 2500 kg/m³</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. 250 kg/m³</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. 5000 kg/m³</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <p>6. Trọng lượng riêng d liên hệ với khối lượng riêng D như thế nào?</p>
+      <div class="options">
+        <div class="option" onclick="checkAnswer(this,true)">A. d = 10.D</div>
+        <div class="option" onclick="checkAnswer(this,false)">B. d = D/10</div>
+        <div class="option" onclick="checkAnswer(this,false)">C. d = D + 10</div>
+        <div class="option" onclick="checkAnswer(this,false)">D. d = D</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:20px;">
+      <div id="score" style="font-size:18px;font-weight:bold;color:var(--primary-dark);margin-bottom:15px;"></div>
+      <button class="ctrl-btn play" onclick="resetQuiz()" style="margin:0 auto;">🔄 Làm lại</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>⚖️ Khối lượng riêng — Vật lý 8</p>
+  <p style="margin-top:5px;font-size:11px;opacity:0.7;">Đồ dùng dạy học số tương tác</p>
+  <span class="author">Sản phẩm của GV: Trần Phương Đông</span>
+</footer>
+
+<script>
+  // ===== CHUYỂN TAB =====
+  function switchTab(evt, tabName) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+    evt.currentTarget.classList.add('active');
+  }
+
+  // ===== TAB 1: MINH HỌA =====
+  let conceptAnim = null;
+  function animateConcept() {
+    const blocks = ['k-wood','k-iron','k-alum'];
+    const colors = ['#a1887f','#b0bec5','#cfd8dc'];
+    if (conceptAnim) clearInterval(conceptAnim);
+    let t = 0;
+    conceptAnim = setInterval(() => {
+      t++;
+      blocks.forEach((id,i) => {
+        const el = document.getElementById(id);
+        const scale = 1 + 0.15*Math.sin(t/8 + i*2);
+        el.style.transform = `translateX(-50%) scale(${scale})`;
+      });
+      if (t > 80) { clearInterval(conceptAnim); conceptAnim = null; }
+    }, 60);
+  }
+  function resetConcept() {
+    if (conceptAnim) clearInterval(conceptAnim);
+    conceptAnim = null;
+    ['k-wood','k-iron','k-alum'].forEach(id => {
+      document.getElementById(id).style.transform = 'translateX(-50%)';
+    });
+  }
+
+  // ===== TAB 2: MÁY TÍNH =====
+  function updateDensity() {
+    const m = parseFloat(document.getElementById('inp-m').value);
+    const V_dm3 = parseFloat(document.getElementById('inp-v').value);
+    const V = V_dm3 * 0.001; // đổi dm³ → m³
+    const D = m / V;
+
+    document.getElementById('val-m').textContent = m.toFixed(1) + ' kg';
+    document.getElementById('val-v').textContent = V_dm3.toFixed(1) + ' dm³';
+    document.getElementById('result-d').textContent = D.toLocaleString('vi-VN', {maximumFractionDigits: 0});
+
+    const block = document.getElementById('calc-block');
+    const w = 60 + V_dm3 * 30;
+    const h = 40 + m * 15;
+    block.style.width = w + 'px';
+    block.style.height = h + 'px';
+    document.getElementById('calc-label').textContent = 'm = ' + m.toFixed(1) + ' kg';
+
+    document.getElementById('calc-arrow').style.bottom = (8 + h + 5) + 'px';
+  }
+
+  // ===== TAB 3: THÍ NGHIỆM =====
+  function runExperiment() {
+    const note = document.getElementById('exp-note');
+    const scale = document.getElementById('scale-display');
+    const water = document.getElementById('water-level');
+    const steps = [
+      { t: '⏳ Bước 1: Đặt vật lên cân...', s: '0 g', w: '40%', c: '#00695c', d: 800 },
+      { t: '⏳ Bước 2: Cân vật, đọc khối lượng...', s: '780 g', w: '40%', c: '#ff8f00', d: 1000 },
+      { t: '⏳ Bước 3: Thả vật vào bình chia độ...', s: '780 g', w: '70%', c: '#026a70', d: 1200 },
+      { t: '✅ Bước 4: Vật chiếm 100 cm³. D = m/V = 7.8 g/cm³', s: '780 g', w: '70%', c: '#2e7d32', d: 1200 }
+    ];
+    let i = 0;
+    note.textContent = steps[0].t;
+    note.style.color = steps[0].c;
+    scale.textContent = steps[0].s;
+    water.style.height = steps[0].w;
+    const iv = setInterval(() => {
+      i++;
+      if (i >= steps.length) { clearInterval(iv); return; }
+      note.textContent = steps[i].t;
+      note.style.color = steps[i].c;
+      scale.textContent = steps[i].s;
+      water.style.height = steps[i].w;
+    }, steps[0].d);
+  }
+  function resetExperiment() {
+    document.getElementById('exp-note').textContent = '';
+    document.getElementById('scale-display').textContent = '0 g';
+    document.getElementById('water-level').style.height = '40%';
+  }
+
+  // ===== QUIZ =====
+  let correctCount = 0;
+  let answered = 0;
+  function checkAnswer(el, isCorrect) {
+    if (el.parentElement.dataset.done) return;
+    if (isCorrect) {
+      el.classList.add('correct');
+      correctCount++;
+    } else {
+      el.classList.add('wrong');
+      const correct = el.parentElement.querySelector('.option[onclick*="true"]');
+      if (correct) correct.classList.add('correct');
+    }
+    el.parentElement.dataset.done = '1';
+    answered++;
+    if (answered === document.querySelectorAll('.question').length) {
+      document.getElementById('score').textContent =
+        `🎯 Kết quả: ${correctCount}/${document.querySelectorAll('.question').length} câu đúng`;
+    }
+  }
+  function resetQuiz() {
+    correctCount = 0;
+    answered = 0;
+    document.querySelectorAll('.option').forEach(o => {
+      o.classList.remove('correct','wrong');
+      delete o.parentElement.dataset.done;
+    });
+    document.getElementById('score').textContent = '';
+  }
+
+  updateDensity();
+</script>
+
+</body>
+</html>
